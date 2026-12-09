@@ -1,5 +1,5 @@
 """Permissions for workshop, depot and assurance operations."""
-from domain import assurance, catalogue, containment, inventory, machine, picking
+from domain import assurance, catalogue, containment, inventory, machine, picking, remediation
 
 ADMIN = {"admin"}
 STAFF = {"admin", "operator"}
@@ -19,6 +19,9 @@ OPERATIONS = {
     "recall-pack": (assurance.recall_sku, ADMIN),
     "quality-history": (assurance.assurance_note, STAFF),
     "recall-impact": (containment.affected, STAFF),
+    "plan-replacement": (remediation.build_plan, STAFF),
+    "execute-replacement": (remediation.execute_plan, STAFF),
+    "replacement-plan": (remediation.plan_card, ALL),
     "send-field-advisory": (containment.open_notice, STAFF),
     "confirm-field-response": (containment.confirm, STAFF),
     "field-advisory": (containment.report, STAFF),
@@ -36,5 +39,5 @@ OPERATIONS = {
 NO_REPLAY = {
     "machine-card", "bulletin-report", "pack-card", "quality-history", "scan-report",
     "shelf-card", "ticket-card", "recommend-pack", "shortlist-history", "hold-pack",
-    "field-advisory", "recall-impact",
+    "field-advisory", "recall-impact", "replacement-plan",
 }
