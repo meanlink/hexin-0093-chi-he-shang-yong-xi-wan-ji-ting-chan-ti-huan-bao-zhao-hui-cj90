@@ -1,0 +1,72 @@
+name: hexin-0093
+x-application: &application
+  image: hexin-0093:local
+  environment:
+    SERVICE_DATABASE: /state/service.sqlite3
+    SERVICE_SECRET: ${SERVICE_SECRET:-local-example-signing-key}
+    SERVICE_PASSWORD_ADMIN: ${SERVICE_PASSWORD_ADMIN:-admin-demo}
+    SERVICE_PASSWORD_OPERATOR: ${SERVICE_PASSWORD_OPERATOR:-operator-demo}
+    SERVICE_PASSWORD_VIEWER: ${SERVICE_PASSWORD_VIEWER:-viewer-demo}
+  volumes:
+    - state:/state
+services:
+  api:
+    <<: *application
+    build: .
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=4).read()"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
+  gateway:
+    <<: *application
+    pull_policy: never
+    command: ["python3", "-m", "app", "gateway"]
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${SERVICE_PORT:-18902}:8000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=4).read()"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
+  worker:
+    <<: *application
+    pull_policy: never
+    command: ["python3", "-m", "app", "monitor", "worker"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-m", "app", "health", "worker"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
+  storage:
+    <<: *application
+    pull_policy: never
+    command: ["python3", "-m", "app", "monitor", "storage"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-m", "app", "health", "storage"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
+  audit:
+    <<: *application
+    pull_policy: never
+    command: ["python3", "-m", "app", "monitor", "audit"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-m", "app", "health", "audit"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
+volumes:
+  state:
